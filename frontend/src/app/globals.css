@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-surface: #f8fafc;
+  --brand-sky: #0ea5e9;
+  --brand-teal: #14b8a6;
+}
+
+body {
+  background-color: var(--bg-surface);
+  color: #0f172a;
+}
