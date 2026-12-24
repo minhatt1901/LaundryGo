@@ -33,3 +33,5 @@ coverage/
 # IDE
 .vscode/
 .idea/
+
+frontend/tsconfig.tsbuildinfo
