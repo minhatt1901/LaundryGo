@@ -33,16 +33,108 @@ Vào giờ cao điểm (cuối tuần, buổi tối, ngày mưa), sinh viên, c�
 
 ---
 
-## 4. Cấu trúc thư mục
+## 4. Cấu trúc thư mục (dự kiến sau khi hoàn thiện)
 
 ```text
 LaundryGo/
 ├── docs/
-│   ├── design.md          # Tài liệu thiết kế hệ thống chi tiết
-│   └── plan.md            # Kế hoạch triển khai theo 4 Phase & checklist
-├── docker-compose.yml     # PostgreSQL local (sẽ tạo ở Phase 1)
-├── frontend/              # Next.js App Router + Tailwind CSS + Leaflet
-└── backend/               # Express + TypeScript + Prisma + Socket.io
+│   ├── design.md                        # Tài liệu thiết kế hệ thống chi tiết
+│   └── plan.md                          # Kế hoạch triển khai theo 4 Phase & checklist
+├── docker-compose.yml                   # PostgreSQL 16 local
+├── .gitignore
+├── README.md
+├── frontend/                            # Next.js App Router + TypeScript + Tailwind CSS
+│   ├── src/
+│   │   ├── app/
+│   │   │   ├── layout.tsx               # App shell & font/theme
+│   │   │   ├── globals.css
+│   │   │   ├── page.tsx                 # Trang chủ Khách (danh sách ưu tiên còn slot + bật Bản đồ)
+│   │   │   ├── login/page.tsx           # Đăng nhập
+│   │   │   ├── register/page.tsx        # Đăng ký Khách hàng (CUSTOMER)
+│   │   │   ├── shops/[id]/page.tsx      # Chi tiết tiệm, gợi ý thay thế & đặt đơn
+│   │   │   ├── orders/page.tsx          # Lịch sử đơn hàng của Khách
+│   │   │   ├── orders/[id]/page.tsx     # Theo dõi đơn realtime, thanh toán MOCK_QR & đánh giá
+│   │   │   ├── shop-owner/page.tsx      # Dashboard Chủ tiệm (quản lý slot & xử lý đơn)
+│   │   │   └── shipper/page.tsx         # Hàng đợi cuốc & thao tác lấy/trả đồ cho Shipper
+│   │   ├── components/
+│   │   │   ├── AppHeader.tsx
+│   │   │   ├── DemoRoleSwitcher.tsx     # Chuyển nhanh 3 vai trò khi bật chế độ demo
+│   │   │   ├── SlotBadge.tsx
+│   │   │   ├── ShopCard.tsx
+│   │   │   ├── LocationPicker.tsx       # Chọn cụm nhà trọ mẫu / tọa độ
+│   │   │   ├── ShopMap.tsx              # Dynamic wrapper (ssr: false)
+│   │   │   ├── ShopMapClient.tsx        # Bản đồ Leaflet + OpenStreetMap
+│   │   │   ├── OrderStepper.tsx         # Thanh tiến độ đơn 7 bước
+│   │   │   ├── MockQrModal.tsx          # Modal thanh toán QR giả lập
+│   │   │   ├── ReviewForm.tsx
+│   │   │   ├── SlotManagerGrid.tsx      # Chỉnh nhanh maxSlots cho 3 ca
+│   │   │   └── ShipperJobCard.tsx
+│   │   ├── lib/
+│   │   │   ├── api.ts                   # API client gắn Bearer JWT
+│   │   │   ├── auth-store.ts            # Zustand store lưu riêng theo tab (sessionStorage)
+│   │   │   └── socket.ts                # Socket.io client
+│   │   └── types/
+│   │       └── api.ts                   # DTO & enum contracts dùng chung với Backend
+│   ├── tests/
+│   │   ├── auth-store.test.ts
+│   │   ├── discover-view.test.tsx
+│   │   ├── order-flow.test.tsx
+│   │   └── portals.test.tsx
+│   ├── .env.example
+│   ├── next.config.ts
+│   ├── postcss.config.mjs
+│   ├── tailwind.config.ts
+│   ├── tsconfig.json
+│   ├── vitest.config.ts
+│   └── package.json
+└── backend/                             # Express + TypeScript + Prisma + Socket.io
+    ├── prisma/
+    │   ├── schema.prisma                # PostgreSQL schema
+    │   └── seed.ts                      # Dữ liệu mẫu giờ cao điểm & 3 tài khoản demo
+    ├── src/
+    │   ├── config/
+    │   │   ├── env.ts
+    │   │   ├── prisma.ts
+    │   │   └── socket.ts                # Khởi tạo Socket.io & emitters
+    │   ├── middlewares/
+    │   │   ├── auth.ts                  # Xác thực JWT & authorizeRoles
+    │   │   ├── errorHandler.ts
+    │   │   └── validate.ts              # Zod request validator
+    │   ├── utils/
+    │   │   └── geo.ts                   # Haversine, bậc phí ship & ca mặc định (UTC+7)
+    │   ├── services/
+    │   │   ├── pricing.ts               # Tính tiền có sàn minQuantity
+    │   │   ├── order-transitions.ts     # State machine kiểm soát chuyển trạng thái đơn
+    │   │   ├── auth.service.ts
+    │   │   ├── shop.service.ts
+    │   │   ├── order.service.ts         # Transaction chống đặt lố slot & hoàn slot khi hủy
+    │   │   ├── shopOwner.service.ts
+    │   │   └── shipper.service.ts
+    │   ├── controllers/
+    │   │   ├── auth.controller.ts
+    │   │   ├── shop.controller.ts
+    │   │   ├── order.controller.ts
+    │   │   ├── shopOwner.controller.ts
+    │   │   └── shipper.controller.ts
+    │   ├── routes/
+    │   │   ├── auth.routes.ts
+    │   │   ├── shop.routes.ts
+    │   │   ├── order.routes.ts
+    │   │   ├── shopOwner.routes.ts
+    │   │   └── shipper.routes.ts
+    │   ├── app.ts
+    │   └── server.ts
+    ├── tests/
+    │   ├── env-smoke.test.ts
+    │   ├── auth.test.ts
+    │   ├── shop-discovery.test.ts
+    │   ├── order-booking.test.ts
+    │   ├── order-lifecycle.test.ts
+    │   └── e2e-flow.test.ts
+    ├── .env.example
+    ├── tsconfig.json
+    ├── vitest.config.ts
+    └── package.json
 ```
 
 ---
