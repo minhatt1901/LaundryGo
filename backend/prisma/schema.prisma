@@ -1,0 +1,176 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  SHOP_OWNER
+  SHIPPER
+}
+
+enum Shift {
+  MORNING
+  AFTERNOON
+  EVENING
+}
+
+enum ServiceUnit {
+  KG
+  ITEM
+}
+
+enum PaymentMethod {
+  COD
+  MOCK_QR
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+}
+
+enum OrderStatus {
+  PENDING_PICKUP
+  PICKUP_ASSIGNED
+  PICKED_UP
+  WASHING
+  READY_FOR_RETURN
+  DELIVERING_RETURN
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id             String   @id @default(uuid())
+  email          String   @unique
+  passwordHash   String
+  fullName       String
+  phone          String
+  role           Role     @default(CUSTOMER)
+  defaultAddress String?
+  lat            Float?
+  lng            Float?
+  createdAt      DateTime @default(now())
+
+  ownedShop       LaundryShop?
+  customerOrders  Order[]              @relation("CustomerOrders")
+  pickupJobs      Order[]              @relation("PickupShipperOrders")
+  returnJobs      Order[]              @relation("ReturnShipperOrders")
+  statusHistories OrderStatusHistory[]
+  reviews         Review[]
+}
+
+model LaundryShop {
+  id              String   @id @default(uuid())
+  ownerId         String   @unique
+  name            String
+  address         String
+  lat             Float
+  lng             Float
+  phone           String
+  description     String?
+  isOpen          Boolean  @default(true)
+  turnaroundHours Int      @default(4)
+  ratingAvg       Float    @default(5.0)
+  ratingCount     Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  owner     User          @relation(fields: [ownerId], references: [id])
+  services  ShopService[]
+  timeSlots TimeSlot[]
+  orders    Order[]
+  reviews   Review[]
+}
+
+model ShopService {
+  id          String      @id @default(uuid())
+  shopId      String
+  name        String
+  unit        ServiceUnit @default(KG)
+  price       Int
+  minQuantity Float       @default(2.0)
+
+  shop   LaundryShop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  orders Order[]
+}
+
+model TimeSlot {
+  id          String @id @default(uuid())
+  shopId      String
+  date        String // YYYY-MM-DD
+  shift       Shift
+  maxSlots    Int    @default(8)
+  bookedSlots Int    @default(0)
+
+  shop   LaundryShop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@unique([shopId, date, shift])
+}
+
+model Order {
+  id                String        @id @default(uuid())
+  code              String        @unique
+  customerId        String
+  shopId            String
+  timeSlotId        String
+  serviceId         String
+  pickupAddress     String
+  pickupLat         Float
+  pickupLng         Float
+  distanceKm        Float
+  estimatedWeightKg Float
+  actualWeightKg    Float?
+  unitPrice         Int
+  shippingFee       Int
+  totalAmount       Int
+  paymentMethod     PaymentMethod @default(COD)
+  paymentStatus     PaymentStatus @default(UNPAID)
+  status            OrderStatus   @default(PENDING_PICKUP)
+  pickupNote        String?
+  pickupShipperId   String?
+  returnShipperId   String?
+  estimatedReturnAt DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  customer      User                 @relation("CustomerOrders", fields: [customerId], references: [id])
+  shop          LaundryShop          @relation(fields: [shopId], references: [id])
+  timeSlot      TimeSlot             @relation(fields: [timeSlotId], references: [id])
+  service       ShopService          @relation(fields: [serviceId], references: [id])
+  pickupShipper User?                @relation("PickupShipperOrders", fields: [pickupShipperId], references: [id])
+  returnShipper User?                @relation("ReturnShipperOrders", fields: [returnShipperId], references: [id])
+  history       OrderStatusHistory[]
+  review        Review?
+}
+
+model OrderStatusHistory {
+  id        String      @id @default(uuid())
+  orderId   String
+  status    OrderStatus
+  actorId   String
+  note      String?
+  createdAt DateTime    @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actor User  @relation(fields: [actorId], references: [id])
+}
+
+model Review {
+  id         String   @id @default(uuid())
+  orderId    String   @unique
+  customerId String
+  shopId     String
+  rating     Int
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  order    Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customer User        @relation(fields: [customerId], references: [id])
+  shop     LaundryShop @relation(fields: [shopId], references: [id])
+}
