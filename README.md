@@ -177,3 +177,4 @@ LaundryGo/
 
 - [docs/design.md](docs/design.md): Thiết kế kiến trúc, database schema, API, Socket.io events và UI/UX.
 - [docs/plan.md](docs/plan.md): Kế hoạch triển khai chi tiết chia theo 4 Phase (Khởi tạo → Giao diện chính → Dữ liệu/API → Kiểm thử & polish).
+
