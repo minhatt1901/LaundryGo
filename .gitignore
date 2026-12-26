@@ -34,4 +34,7 @@ coverage/
 .vscode/
 .idea/
 
+# Personal local notes (not committed)
+notes.local.md
+
 frontend/tsconfig.tsbuildinfo
