@@ -139,41 +139,72 @@ LaundryGo/
 
 ---
 
-## 5. Hướng dẫn chạy local (khi hoàn thiện mã nguồn)
-
-> **Lưu ý:** Dự án hiện đang ở giai đoạn hoàn thiện thiết kế và kế hoạch triển khai ([docs/design.md](docs/design.md), [docs/plan.md](docs/plan.md)). Các lệnh dưới đây sẽ hoạt động sau khi hoàn thành Phase 1–3.
+## 5. Hướng dẫn chạy local
 
 1. **Khởi động PostgreSQL:**
    ```bash
    docker compose up -d
    ```
-2. **Cài đặt & chạy Backend:**
-   ```bash
+2. **Cài đặt & chạy Backend (`http://localhost:4000`):**
+   ```powershell
    cd backend
-   cp .env.example .env
+   copy .env.example .env
    npm install
    npx prisma migrate dev --name init
    npx prisma db seed
    npm run dev
    ```
-3. **Cài đặt & chạy Frontend:**
-   ```bash
+3. **Cài đặt & chạy Frontend (`http://localhost:3000`):**
+   ```powershell
    cd frontend
-   cp .env.example .env.local
+   copy .env.example .env.local
    npm install
    npm run dev
    ```
+
+*(Từ những lần chạy sau không cần chạy lại `npm install` hay `prisma migrate dev` — chỉ cần `docker compose up -d` và `npm run dev` ở 2 terminal.)*
 
 ### Tài khoản demo mặc định (sau khi seed)
 - **Khách hàng:** `customer@laundrygo.demo` / `password123`
 - **Chủ tiệm:** `owner@laundrygo.demo` / `password123`
 - **Shipper:** `shipper@laundrygo.demo` / `password123`
 
-*(Có thể bật `ENABLE_DEMO_AUTH=true` ở backend và `NEXT_PUBLIC_ENABLE_DEMO_AUTH=true` ở frontend để dùng thanh chuyển nhanh 3 vai trò.)*
+---
+
+## 6. Kịch bản Demo 3 Tab Realtime
+
+Nhờ lưu JWT riêng theo từng tab bằng `sessionStorage`, bạn có thể mở **3 tab trên cùng trình duyệt** tại `http://localhost:3000`:
+
+1. **Tab 1 — Khách hàng:** Bấm nút **Khách** trên thanh Demo. Trang chủ tự động xếp tiệm còn slot lên đầu; bấm vào tiệm gần KTX đang kín slot (`0/6`) để xem banner gợi ý tiệm thay thế, sau đó chọn **Tiệm Giặt Sạch Cô Ba** và đặt đơn (`MOCK_QR`).
+2. **Tab 2 — Shipper:** Bấm nút **Shipper** trên thanh Demo → vào tab **Cuốc khả dụng** → nhận cuốc lấy đồ → chuyển sang **Đơn của tôi** → nhập cân nặng thực tế (vd `4.5 kg`) → bấm **Xác nhận đã lấy đồ**.
+3. **Tab 1 — Khách hàng:** Quan sát thanh tiến độ và tổng tiền trên `/orders/[id]` tự cập nhật realtime → bấm **Thanh toán QR** để xác nhận thanh toán giả lập.
+4. **Tab 3 — Chủ tiệm:** Bấm nút **Chủ tiệm** trên thanh Demo → vào tab **Đang tại tiệm** → bấm **Xác nhận nhận đồ & Bắt đầu giặt** → bấm **Báo giặt xong (Chờ ship trả)**.
+5. **Tab 2 — Shipper:** Nhận cuốc trả đồ → thấy nhãn **Đã thanh toán QR — chỉ cần giao đồ** → bấm **Xác nhận đã giao trả đồ**.
+6. **Tab 1 — Khách hàng:** Đơn chuyển sang **Hoàn tất**, gửi đánh giá 5 sao cho tiệm.
 
 ---
 
-## 6. Tài liệu dự án
+## 7. Chạy kiểm thử tự động
+
+```powershell
+# Backend unit tests + TypeScript check
+cd backend
+npx vitest run tests/env-smoke.test.ts tests/shop-discovery.test.ts tests/order-booking.test.ts tests/order-lifecycle.test.ts
+npx tsc --noEmit
+
+# Backend E2E test (cần PostgreSQL đã migrate & seed)
+$env:RUN_DB_E2E="true"
+npx vitest run tests/auth.test.ts tests/e2e-flow.test.ts
+
+# Frontend tests + production build
+cd ..\frontend
+npx vitest run
+npm run build
+```
+
+---
+
+## 8. Tài liệu dự án
 
 - [docs/design.md](docs/design.md): Thiết kế kiến trúc, database schema, API, Socket.io events và UI/UX.
 - [docs/plan.md](docs/plan.md): Kế hoạch triển khai chi tiết chia theo 4 Phase (Khởi tạo → Giao diện chính → Dữ liệu/API → Kiểm thử & polish).
