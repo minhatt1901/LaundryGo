@@ -5,6 +5,8 @@ import { errorHandler } from './middlewares/errorHandler';
 import { authRouter } from './routes/auth.routes';
 import { shopRouter } from './routes/shop.routes';
 import { orderRouter } from './routes/order.routes';
+import { shopOwnerRouter } from './routes/shopOwner.routes';
+import { shipperRouter } from './routes/shipper.routes';
 
 export const app = express();
 
@@ -23,5 +25,7 @@ app.get('/api/v1/health', (_req, res) => {
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/shops', shopRouter);
 app.use('/api/v1/orders', orderRouter);
+app.use('/api/v1/shop-owner', shopOwnerRouter);
+app.use('/api/v1/shipper', shipperRouter);
 
 app.use(errorHandler);

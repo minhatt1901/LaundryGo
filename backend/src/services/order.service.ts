@@ -13,6 +13,7 @@ import {
 import { AppError } from '../middlewares/errorHandler';
 import { calculateHaversineKm, calculateShippingFee } from '../utils/geo';
 import { calculateLaundryTotal, generateOrderCode } from './pricing';
+import { canMockPayOrder } from './order-transitions';
 
 export const ORDER_INCLUDE = {
   shop: {
@@ -292,4 +293,112 @@ export async function cancelOrder(orderId: string, customerId: string) {
   });
 
   return { order: serializeOrder(cancelledOrder) };
+}
+
+export async function mockPayOrder(orderId: string, customerId: string) {
+  const existing = await prisma.order.findUnique({ where: { id: orderId } });
+  if (!existing) {
+    throw new AppError(404, 'Không tìm thấy đơn hàng', 'ORDER_NOT_FOUND');
+  }
+  if (existing.customerId !== customerId) {
+    throw new AppError(403, 'Bạn không có quyền thanh toán đơn này', 'FORBIDDEN');
+  }
+  if (
+    !canMockPayOrder({
+      paymentMethod: existing.paymentMethod,
+      paymentStatus: existing.paymentStatus,
+      status: existing.status,
+      actualWeightKg: existing.actualWeightKg,
+    })
+  ) {
+    throw new AppError(
+      400,
+      'Chỉ có thể thanh toán QR giả lập sau khi đã cân đồ thực tế và đơn chưa thanh toán',
+      'MOCK_PAY_NOT_ALLOWED'
+    );
+  }
+
+  const order = await prisma.order.update({
+    where: { id: existing.id },
+    data: {
+      paymentStatus: PaymentStatus.PAID,
+      history: {
+        create: {
+          status: existing.status,
+          actorId: customerId,
+          note: 'Khách hàng xác nhận thanh toán QR giả lập',
+        },
+      },
+    },
+    include: ORDER_INCLUDE,
+  });
+
+  emitOrderStatusChanged(order.shopId, {
+    orderId: order.id,
+    status: order.status,
+    actualWeightKg: order.actualWeightKg,
+    totalAmount: order.totalAmount,
+    paymentStatus: order.paymentStatus,
+    updatedAt: order.updatedAt.toISOString(),
+  });
+
+  return { order: serializeOrder(order) };
+}
+
+export async function createOrderReview(
+  orderId: string,
+  customerId: string,
+  input: { rating: number; comment?: string }
+) {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: { review: true },
+  });
+
+  if (!order) {
+    throw new AppError(404, 'Không tìm thấy đơn hàng', 'ORDER_NOT_FOUND');
+  }
+  if (order.customerId !== customerId) {
+    throw new AppError(403, 'Bạn không có quyền đánh giá đơn này', 'FORBIDDEN');
+  }
+  if (order.status !== OrderStatus.COMPLETED) {
+    throw new AppError(
+      400,
+      'Chỉ có thể đánh giá sau khi đơn hàng hoàn tất',
+      'ORDER_NOT_COMPLETED'
+    );
+  }
+  if (order.review) {
+    throw new AppError(409, 'Đơn hàng này đã được đánh giá', 'ALREADY_REVIEWED');
+  }
+
+  const review = await prisma.$transaction(async (tx) => {
+    const created = await tx.review.create({
+      data: {
+        orderId: order.id,
+        customerId,
+        shopId: order.shopId,
+        rating: input.rating,
+        comment: input.comment ?? null,
+      },
+    });
+
+    const agg = await tx.review.aggregate({
+      where: { shopId: order.shopId },
+      _avg: { rating: true },
+      _count: { rating: true },
+    });
+
+    await tx.laundryShop.update({
+      where: { id: order.shopId },
+      data: {
+        ratingAvg: Math.round((agg._avg.rating ?? 5) * 10) / 10,
+        ratingCount: agg._count.rating,
+      },
+    });
+
+    return created;
+  });
+
+  return { review };
 }

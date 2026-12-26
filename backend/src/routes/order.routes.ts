@@ -17,6 +17,11 @@ const createOrderSchema = z.object({
   pickupNote: z.string().optional(),
 });
 
+const createReviewSchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().max(500).optional(),
+});
+
 export const orderRouter = Router();
 
 orderRouter.use(authenticate);
@@ -33,4 +38,15 @@ orderRouter.patch(
   '/:id/cancel',
   authorizeRoles(Role.CUSTOMER),
   orderController.cancel
+);
+orderRouter.patch(
+  '/:id/mock-pay',
+  authorizeRoles(Role.CUSTOMER),
+  orderController.mockPay
+);
+orderRouter.post(
+  '/:id/review',
+  authorizeRoles(Role.CUSTOMER),
+  validateBody(createReviewSchema),
+  orderController.review
 );

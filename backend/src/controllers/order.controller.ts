@@ -42,3 +42,28 @@ export async function cancel(req: Request, res: Response, next: NextFunction) {
     next(err);
   }
 }
+
+export async function mockPay(req: Request, res: Response, next: NextFunction) {
+  try {
+    const result = await orderService.mockPayOrder(
+      String(req.params.id),
+      req.user!.userId
+    );
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function review(req: Request, res: Response, next: NextFunction) {
+  try {
+    const result = await orderService.createOrderReview(
+      String(req.params.id),
+      req.user!.userId,
+      req.body
+    );
+    res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
