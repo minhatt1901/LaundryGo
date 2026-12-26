@@ -4,6 +4,7 @@ import { env } from './config/env';
 import { errorHandler } from './middlewares/errorHandler';
 import { authRouter } from './routes/auth.routes';
 import { shopRouter } from './routes/shop.routes';
+import { orderRouter } from './routes/order.routes';
 
 export const app = express();
 
@@ -21,5 +22,6 @@ app.get('/api/v1/health', (_req, res) => {
 
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/shops', shopRouter);
+app.use('/api/v1/orders', orderRouter);
 
 app.use(errorHandler);
